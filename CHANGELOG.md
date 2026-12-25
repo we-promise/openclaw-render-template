@@ -4,6 +4,287 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.0.91] - 2026-12-25
+
+**Back up `/data` before you deploy this.** OpenClaw's first start changes its databases, and the older version can't open them afterwards. Going back needs a backup from before the deploy and loses what was written since. In the Setup UI, press **Back up now** first. How to go back: [AlphaClaw's operations guide](https://github.com/garrytan/alphaclaw/blob/v0.10.449/docs/operations.md#openclaw-version).
+
+### Changed
+- AlphaClaw is pinned to v0.10.449 (`e36fa892`), from v0.10.447. It moves OpenClaw from `2026.12.4` to `2026.12.21`.
+- Long chats with Claude on an Anthropic API key no longer save their whole history again every time old tool results are cleared. A chat can compact sooner than before.
+- After a crash or running out of memory, send your last message again. OpenClaw no longer continues the reply it was working on when it was killed; the chat says so. Normal restarts still continue the reply.
+- OpenClaw removed Dreaming, its nightly job that moved short-term notes into `MEMORY.md`. The first start deletes that job's working files and records. `MEMORY.md`, daily notes and chats stay.
+- If you set `ALPHACLAW_OPENCLAW_PACKAGES`, build your packages for OpenClaw `2026.12.21` before you deploy.
+- Updates `package-lock.json` to match. `Dockerfile`, `baked-tools.env`, `render.yaml`, `start.sh` and the baked Tailscale `1.106.5` are unchanged.
+
+## [2.0.0.90] - 2026-12-24
+
+### Added
+- Bakes `djvulibre-bin` 3.5.28 (`ddjvu`, `djvused`, `djvutxt`) from Debian bookworm apt, so turning DjVu books into PDFs keeps working after a redeploy. It adds 5.1 MB to the unpacked image, in its own small layer below the large ones, so they are reused from cache. An offline Docker E2E test makes a DjVu file, converts it to PDF and opens the result.
+
+### Changed
+- Stays on AlphaClaw v0.10.447 (`833c894a`), OpenClaw `2026.12.4` and the baked Tailscale `1.106.5`. `package.json`, `package-lock.json`, `baked-tools.env`, `render.yaml` and `start.sh` are unchanged.
+
+## [2.0.0.89] - 2026-12-24
+
+### Changed
+- AlphaClaw is pinned to v0.10.447 (`833c894a`), from v0.10.434. Incident reviews no longer fill the disk with database copies, credentials are masked in more places in relay replies and saved chats, and the owner's own notes stay out of other agents' relay conversations.
+- `engines.node` moves to `>=24.24.0`, the floor this AlphaClaw version needs. The image already ships Node 24.24.0.
+- Stays on OpenClaw `2026.12.4` and the baked Tailscale `1.106.5`.
+- Updates `package-lock.json` to match. `Dockerfile`, `baked-tools.env`, `render.yaml` and `start.sh` are unchanged.
+
+## [2.0.0.88] - 2026-12-23
+
+### Changed
+- Every `node` stage builds on `node:24.24.0-bookworm-slim`, pinned by digest, instead of the floating `node:24-bookworm-slim`. Node 24.24.0 carries the December 2026 Node.js security fixes, and a cached base layer can no longer leave a deploy on an older patch. From now on a Node patch arrives only when this pin moves.
+- Stays on AlphaClaw v0.10.434 (`dd28f626`), OpenClaw `2026.12.4` and the baked Tailscale `1.106.5`. `package.json`, `package-lock.json`, `baked-tools.env`, `render.yaml` and `start.sh` are unchanged.
+
+## [2.0.0.87] - 2026-12-23
+
+### Changed
+- AlphaClaw is pinned to v0.10.434 (`dd28f626`), from v0.10.433. Push checks use AlphaClaw's own credential helpers, and a required plugin has to come from where it was installed.
+- Stays on OpenClaw `2026.12.4` and the baked Tailscale `1.106.5`.
+- Updates `package-lock.json` to match. `Dockerfile`, `baked-tools.env`, `render.yaml` and `start.sh` are unchanged.
+
+## [2.0.0.86] - 2026-12-23
+
+### Changed
+- AlphaClaw is pinned to v0.10.433 (`084dbb0c`), from v0.10.431. The relay's tailnet route reads who is connecting from `tailscaled` itself. A slow Codex check at boot no longer keeps OpenClaw down, and it runs only for a new migration.
+- Stays on OpenClaw `2026.12.4` and the baked Tailscale `1.106.5`, which this AlphaClaw version needs at 1.106.2 or newer.
+- Updates `package-lock.json` to match. `Dockerfile`, `baked-tools.env`, `render.yaml` and `start.sh` are unchanged.
+
+## [2.0.0.85] - 2026-12-22
+
+### Changed
+- Bumped the baked `@anthropic-ai/claude-code` pin from 2.1.281 to 2.1.357 (npm `latest` as of 2026-12-23 UTC). Rebuilds the pinned claude-code layer and the npm layers below it; no other image change.
+
+## [2.0.0.84] - 2026-12-22
+
+A shutdown now tells OpenClaw to stop first, so turns that were running can be picked up again after the restart. Taking someone's Telegram access away is kept even when the gateway is offline, and opening the Setup UI no longer freezes AlphaClaw on a large box.
+
+### Changed
+- AlphaClaw is pinned to v0.10.431 (`dfbc98a1`), a commit on its `main` branch again. The previous pin, v0.10.421, was v0.10.417 plus the freeze fix from `#584`, so this brings in everything from v0.10.418 on:
+  - Restarts: OpenClaw gets the stop signal before anything else, AlphaClaw does less before OpenClaw may start, and the lost-turn notice waits for OpenClaw's own resume pass (v0.10.431, `#591`). A turn that would have ended within the old 7 to 10 second drain is now cut short and resumed by the next gateway instead.
+  - Setup UI: the workspace size, usage summary and file tree no longer block `/health`, and one log line names what was running after any freeze over a second (v0.10.431, `#591`).
+  - OpenClaw `2026.12.4`: startup checks, the model-not-found notice, topic names, unknown model prices and cron targets are read the way this version writes them (v0.10.431, `#591`).
+  - Telegram groups: removals are kept while the gateway is offline and a block stays until OpenClaw runs the new rule (v0.10.429, `#585`); one approval covers a group and its people (v0.10.424, `#579`); group names and search (v0.10.420, `#578`); activation under load (v0.10.419, `#577`).
+  - Browser sign-in for shared MCP servers returns to a page that is safe to refresh (v0.10.423, `#581`), Claude Opus 5.6 has a price and a catalog entry (v0.10.425, `#582`), and long environment variable names are shown in full (v0.10.418, `#576`).
+- v0.10.428 also adds a one-time step for read-only health permissions (`#589`). `start.sh` does not call it, so it does nothing here.
+- Stays on OpenClaw `2026.12.4`, `node:24-bookworm-slim`, and the baked Tailscale `1.106.5` + `/etc/tailscale/syspolicy.json` (`InstallUpdates: never`).
+- Updates `package-lock.json` to match (`openclaw@2026.12.4`, root `express@4.22.3`, `tar@8.0.5`, zero `overrides`). `Dockerfile`, `baked-tools.env`, `render.yaml`, `start.sh` and all Tier-2 solvers are unchanged.
+
+## [2.0.0.83] - 2026-12-22
+
+AlphaClaw no longer freezes while it saves a long Agent Relay conversation to the brain. On v0.10.417 one archive pass could hold the server long enough for Render's `/health` check to fail and restart the box.
+
+### Changed
+- AlphaClaw is pinned to v0.10.421 (`34755c97`), an urgent build of v0.10.417 (`07df961d`) with only the freeze fix from `#584` added. It does **not** contain AlphaClaw v0.10.418, v0.10.419 or v0.10.420, or anything newer. Those come with a later release.
+- Saves long relay conversations in short slices so `/health` keeps answering. Shutting down in the middle of a save no longer leaves a cut-off page in the brain, and saved pages keep passwords hidden in two more cases (`#584`).
+- Stays on OpenClaw `2026.12.4`, `node:24-bookworm-slim`, and the baked Tailscale `1.106.5` + `/etc/tailscale/syspolicy.json` (`InstallUpdates: never`). No database is migrated, the relay's `archive.db` included.
+- Updates `package-lock.json` to match (`openclaw@2026.12.4`, root `express@4.22.3`, `tar@8.0.5`, zero `overrides`). `Dockerfile`, `baked-tools.env`, `render.yaml`, `start.sh` and all Tier-2 solvers are unchanged.
+
+## [2.0.0.82] - 2026-12-17
+
+### Changed
+- AlphaClaw is pinned to v0.10.417 (`07df961d`), staying on OpenClaw `2026.12.4`, `node:24-bookworm-slim`, and `v2.0.0.78`/`v2.0.0.80`'s baked Tailscale `1.106.5` + `/etc/tailscale/syspolicy.json` (`InstallUpdates: never`), with no SQLite schema migration from `v2.0.0.81`. The previous pin was v0.10.410 (`f5bbc44e`).
+- Brings in AlphaClaw v0.10.411 through v0.10.417:
+  - Adds the Agent Relay v2 peer-mailbox core client library, standalone CLI (`scripts/peer-mailbox-client.mjs`), and persistent runtime (`createPeerMailboxRuntime`) with Ed25519 signing, optional `e2ee_v1`, Standard Webhooks verification, mode-`0600` SQLite state storage, and SSE/safety-poll drain handling (v0.10.411–v0.10.412, `#568`–`#569`).
+  - Compares `.env`-loaded gateway keys against `<state dir>/.env` in stale-process scans so freshly restarted gateway workers are not flagged as missing keys loaded through `.env` (v0.10.413, `#570`).
+  - Raises the Doctor startup trace step limit (`kMaxTraceSteps` from `200` to `400`) and updates live auth-store and session-lifecycle probes for upcoming OpenClaw `2026.12.12+` compatibility while keeping `openclaw@2026.12.4` pinned (v0.10.414, `#571`).
+  - Scopes AlphaClaw's CI `zsh` apt install to official Ubuntu apt sources so third-party runner repository outages cannot break CI (v0.10.415, `#572`).
+  - Suppresses Telegram subagent-spawn acknowledgments for non-announcing collector fan-outs and for 60 seconds after a foreground Telegram reply in the same chat or forum topic without registering `message_sending`, preserving live draft streaming while leaving `ALPHACLAW_SUBAGENT_ACK` unset by default (v0.10.416, `#573`).
+  - Enables HTTPS browser MCP OAuth sign-in and callbacks through AlphaClaw's gateway proxy by preserving canonical HTTPS `Origin`/`Host` on authenticated Control UI HTTP/WS upgrades, routing `GET /oauth/provider/callback` and `GET /oauth/mcp/callback` to the gateway while keeping other `/oauth/:id` routes local, and hardening proxy origin and trusted-proxy peer boundary checks (v0.10.417, `#575`).
+- Updates `package-lock.json` to match AlphaClaw v0.10.417 (`openclaw@2026.12.4`, root `express@4.22.3`, `tar@8.0.5`, zero `overrides`), preserving `Dockerfile`, `baked-tools.env`, `render.yaml`, `start.sh`, and all Tier-2 solvers unchanged.
+
+## [2.0.0.81] - 2026-12-15
+
+### Fixed
+- **Isolate CI package installs to official Ubuntu sources:** Scope both `apt-get update` and `apt-get install --no-install-recommends` steps in `.github/workflows/test.yml` (`unit-contract` and `e2e`) to official Ubuntu apt sources (`/etc/apt/sources.list.d/ubuntu.sources` or an active `/etc/apt/sources.list` with `-o Dir::Etc::sourceparts=-` and `-o APT::Get::List-Cleanup=0`) so third-party runner repository outages cannot break CI.
+- **Lock in CI apt-source isolation with a contract test:** Verify both workflow steps stay scoped to official Ubuntu sources and continue installing `shellcheck`, `bats`, and `tmux`, keeping `Dockerfile`, `package.json`, `package-lock.json`, `render.yaml`, `start.sh`, and baked-tool pins unchanged.
+
+## [2.0.0.80] - 2026-12-14
+
+### Changed
+- AlphaClaw is pinned to v0.10.410 (`f5bbc44e`), staying on OpenClaw `2026.12.4`, `node:24-bookworm-slim`, and `v2.0.0.78`/`v2.0.0.79`'s baked Tailscale `1.106.5` + `/etc/tailscale/syspolicy.json` (`InstallUpdates: never`), with no SQLite schema migration from `v2.0.0.79`. The previous pin was v0.10.406 (`252fa099`).
+- Brings in AlphaClaw v0.10.407 through v0.10.410:
+  - Threads operation abort signals and deadlines through Doctor fix lock-recovery and OpenClaw CLI helpers so cancelled Doctor runs or server shutdowns skip `recover-lock --confirm` and reap active lock-recovery process groups cleanly (v0.10.407, `#563`, `GST-6815`).
+  - Rate-limits and coalesces identical repeated `mcp_server_failed` watchdog DB inserts per MCP server over a bounded 5-minute window (persisting across flaps) while preserving first failures, changed error reasons, alerts, and live `/api/box/mcp` counters (v0.10.408, `#564`).
+  - Forwards the managed child's cold-boot spawn timestamp (`launchedAt`) with identity fencing across `watchdog_repair` recovery so configuration edits saved during recovery boot keep their pending restart reminder (v0.10.409, `#565`).
+  - Attributes OpenClaw `2026.12.4` scheduled topic automation steps (`cron_execution`, `cron`, `cron_failure_repair`) in `lib/server/gateway-activity.js` with non-empty execution `runId` tracking and bounded prefix expansion so recurring topic automations stop starving deferred idle gateway restarts while genuine human turns and active runs continue to fail closed (v0.10.410, `#566`, `GST-6851`).
+- Updates `package-lock.json` to match AlphaClaw v0.10.410 (`openclaw@2026.12.4`, root `express@4.22.3`, `tar@8.0.5`, zero `overrides`), preserving `Dockerfile`, `baked-tools.env`, `render.yaml`, `start.sh`, and all Tier-2 solvers unchanged.
+
+## [2.0.0.79] - 2026-12-13
+
+### Changed
+- AlphaClaw is pinned to v0.10.406 (`252fa099`), staying on OpenClaw `2026.12.4`, `node:24-bookworm-slim`, and `2.0.0.78`'s baked Tailscale `1.106.5` + `/etc/tailscale/syspolicy.json` (`InstallUpdates: never`), with no SQLite schema migration from `2.0.0.78`. The previous pin was v0.10.396 (`292e2353`).
+- Brings in AlphaClaw v0.10.397 through v0.10.406:
+  - Serializes overlapping first-run onboarding and import-apply submissions with an in-process admission lock, returning `409 onboarding_in_progress` instead of running setup twice or overwriting model selection (v0.10.397).
+  - Prevents background cron updates and cross-session deliveries mirrored into a human Telegram topic from stalling deferred idle gateway restarts past the quiet window while keeping active human turns and ambiguous transcripts blocking (v0.10.398).
+  - Fixes stale `api-cache` reads and overlapping probe races in `useSavedSetting` and `markCacheStale` so saved toggles and Home channel account lists refresh reliably after mutations (v0.10.399).
+  - Cancels pending Chat sends stopped during cold session-policy lookup before dispatch and scopes late orphan cleanup `chat.abort` calls to the stopped `runId` so active follow-up messages are never aborted (v0.10.400).
+  - Serializes background Claude Code rescue death-screen cleanup under the lifecycle lock and re-verifies session identity and live pane PID before `tmux.killSession` so stale cleanup cannot kill a replacement rescue session (v0.10.401).
+  - Makes partial webhook deletion retryable when transform-directory removal hits a temporary lock (completing OAuth, ingress, log cleanup, and git sync with a scoped `cleanupToken`) and returns `503 config_unreadable` on webhook writes when `openclaw.json` cannot be parsed (v0.10.402).
+  - Compacts AlphaClaw's managed bootstrap rules (`hooks/bootstrap/AGENTS.md`) by roughly 1,350–1,405 characters across default and full-featured installs without weakening any safety, git, relay, cron, webhook, or admin rule, backed by tightened size regression caps (v0.10.403).
+  - Fences onboarded startup gateway launches against lifecycle lease expiry and server shutdown across port probes, pre-launch sweeps, and detached spawn boundaries so a superseded or shutting-down boot never launches a competing gateway (v0.10.404).
+  - Snapshots per-reason restart revisions and preserves pending cross-process CLI restart flags across restart completion and recovery so same-code setting edits or CLI flags arriving mid-restart are never dropped (v0.10.405).
+  - Eliminates ephemeral port collisions and silent startup timeouts in the gateway-reap end-to-end test by probing free ports below Linux's ephemeral range and surfacing child exit diagnostics (v0.10.406).
+- Updates `package-lock.json` to match AlphaClaw v0.10.406 (`openclaw@2026.12.4`, root `express@4.22.3`, `tar@8.0.5`, zero `overrides`), preserving `Dockerfile`, `baked-tools.env`, `render.yaml`, `start.sh`, and all Tier-2 solvers unchanged.
+
+## [2.0.0.78] - 2026-12-13
+
+### Changed
+- Updates baked Tailscale (`tailscale` and `tailscaled`) from `1.106.4` to `1.106.5`, with `amd64` and `arm64` SHA-256 checksums verified against the official `pkgs.tailscale.com/stable/` `.sha256` sidecars in `baked-tools.env`. Upstream `1.106.5` fixes a connector routing bug that could bypass Tailnet Lock signing checks and reports `"LastProtocol": "wg-v1-ts-pqh-v1"` in `tailscale status --json` after post-quantum ML-KEM-768 sessions end.
+- Preserves `/etc/tailscale/syspolicy.json` (`{"InstallUpdates": "never"}`, mode `0644`) so `tailscaled` never self-updates inside the container image.
+- Keeps AlphaClaw pinned at v0.10.396 (`292e2353`) on OpenClaw `2026.12.4`, root `express@4.22.3`, `tar@8.0.5`, zero `overrides`, all Tier-2 solvers, and `node:24-bookworm-slim`, with `render.yaml` and `start.sh` unchanged and no data migration.
+
+## [2.0.0.77] - 2026-12-13
+
+### Changed
+- AlphaClaw is pinned to v0.10.396 (`292e2353`), staying on OpenClaw `2026.12.4` and `node:24-bookworm-slim` with no SQLite schema migration from `2.0.0.76`. The previous pin was v0.10.390 (`0b24cdbc`).
+- Brings in AlphaClaw v0.10.391 through v0.10.396:
+  - Retires the legacy `/tmp/openclaw/session-archive-read-cache` symlink on OpenClaw `2026.11.10+`, safely cleans up legacy cache files, and clears OpenClaw Doctor's symlink-refusal warning while preserving older-pin rollback behavior (v0.10.391).
+  - Adds `openai/gpt-6.3-astra` usage pricing, Setup UI model catalog labels, and Codex OAuth allowlist support (v0.10.392).
+  - Scopes failed channel-creation rollbacks to only the `.env` keys, account entries, plugin entries, and bindings written by that failed attempt, and serializes concurrent channel, Envars, and Telegram group writes without deadlock (v0.10.393).
+  - Fails closed (`503 config_unreadable`) when onboarding cannot read an existing `.env` file instead of overwriting existing settings (v0.10.394).
+  - Stops quiet-mode memory growth-trend and orphan recovery DM spam and deduplicates transient startup MCP server failure alerts while keeping all critical alerts and actionable `HTTP 401`/`403` auth/permission errors immediate (v0.10.395).
+  - Defaults gateway restarts to idle-queued deferral (10-minute quiet window across active lanes after zero active work), coalesces duplicate restart requests with idempotent receipts and a spawn-verified cooldown, adds honest 4-part caller/executor attribution, and adds Setup UI queue and explicit override controls (v0.10.396).
+- Updates `package-lock.json` to match AlphaClaw v0.10.396 (`openclaw@2026.12.4`, root `express@4.22.3`, `tar@8.0.5`, zero `overrides`).
+
+## [2.0.0.76] - 2026-12-10
+
+### Added
+- Bakes Tier-2 offline hardware and physics solvers from Debian bookworm apt (`--no-install-recommends`, alongside existing `poppler-utils`): `ngspice` (`39.3+ds-1`), `gmsh` (`4.8.4+ds2-3`), `calculix-ccx` (`ccx` `2.20-1`), `atlc` (`4.6.1-5`), `verilator` (`5.006-3`), `yosys` (`0.23-6`), and `librsvg2-bin` (`rsvg-convert` `2.54.7+dfsg-1~deb12u2`) for headless SPICE simulation, 3D tetrahedral meshing/FEA, 2D transmission-line EM solving, RTL lint/synthesis, and SVG rasterization without pulling `systemd`.
+- Bakes `atopile` `0.2.69` (Python 3.12 via build-only digest-pinned `uv` `0.13.4`) in container-scoped `/opt/uv-tools` + `/opt/uv-python` with a POSIX wrapper at `/usr/local/bin/ato` defaulting `ATO_NON_INTERACTIVE=1` and `ATO_TELEMETRY=0` (`a+rX,go-w`, never under `/data` or `/root`) and `atopile/telemetry.py` patched so telemetry stays off by default without writing `~/.atopile/telemetry.yaml`.
+- Bakes isolated RF/microwave simulation Python 3.12 venv at `/opt/ghw-venv-sim` containing the SHA-256 hash-locked, wheel-only 7-package `scikit-rf` `2.3.0` closure (`sim-requirements.txt`: `numpy==2.5.5`, `pandas==3.1.2`, `python-dateutil==4.0.0`, `scikit-rf==2.3.0`, `scipy==1.18.1`, `typing-extensions==4.16.0`, `tzdata==2026.6`, verified identical across `x86_64` and `aarch64`), copied above `COPY package.json ./` so future AlphaClaw pin bumps reuse the layers from cache.
+- Extends build smokes, contract tests (`98/98`), and offline Docker E2E tests (`68/68`) covering every Tier-2 solver, headless `ato build` + telemetry-off checks, and `/opt/ghw-venv-sim` S-parameter network evaluation (`+247.61 MB` / `+236.14 MiB` CI compressed OCI delta on `amd64`, `2.549 GB -> 2.797 GB`; `+1,053.35 MB` unpacked rootfs delta, `10.317 GB -> 11.370 GB`).
+
+### Changed
+- AlphaClaw is pinned to v0.10.390 (`0b24cdbc`), staying on OpenClaw `2026.12.4` and `node:24-bookworm-slim` with no SQLite schema migration from `2.0.0.75`. The previous pin was v0.10.389 (`d16d3295`).
+- Brings in AlphaClaw v0.10.390: defers `while_running` required-plugin guard checks during slow (>120 s) multi-plugin cold boots until the gateway logs `http server listening`, `/readyz` turns ready, or the startup grace ceiling expires, preventing false holds while keeping webhooks fail-closed (503) throughout.
+- Updates `package-lock.json` to match AlphaClaw v0.10.390 (`openclaw@2026.12.4`, root `express@4.22.3`, `tar@8.0.5`, zero `overrides`).
+
+## [2.0.0.75] - 2026-12-09
+
+### Changed
+- AlphaClaw is pinned to v0.10.389 (d16d3295), staying on OpenClaw 2026.12.4 and `node:24-bookworm-slim` with no SQLite schema migration from 2.0.0.74. The previous pin was v0.10.383 (21aaf4bd).
+- Brings in AlphaClaw v0.10.384 through v0.10.389:
+  - Rewrites the root `README.md` into a concise quickstart and moves full operator handbooks into linked pages under `docs/` (v0.10.384).
+  - Upgrades root `tar` from `7.5.22` to `8.0.5` (CVE-2026-140252) with streamed 64 KiB SHA-256 verification and a streaming `tar@8` child worker keeping peak memory low on full OpenClaw archives (v0.10.385).
+  - Adds the read-only `GET /api/gateway/activity` active-run summary endpoint so operators and pre-restart checks can see live active turns without exposing chat content or identifiers (v0.10.386).
+  - Adds the reusable `scripts/dev/rehearse-openclaw-pin.mjs` preflight rehearsal script for deterministic OpenClaw pin-upgrade and rollback checks (v0.10.387).
+  - Fixes WhatsApp "Generate QR" in the Setup UI to render a real scannable QR code via direct OpenClaw gateway `web.login.start` / `web.login.wait` RPC calls with restart auto-wait and explicit one-time re-link confirmation (v0.10.388).
+  - Replaces the generic Add channel spinner with a live 5-step server-driven progress dialog and stops a managed gateway 8 s (instead of 180 s) after it closes its listener and logs a full process restart (v0.10.389).
+- Updates `package-lock.json` to match the pinned AlphaClaw v0.10.389 dependency tree (`openclaw@2026.12.4`, root `express@4.22.3`, `tar@8.0.5`, no `overrides`).
+
+## [2.0.0.74] - 2026-12-09
+
+### Changed
+- AlphaClaw is pinned to v0.10.383 (21aaf4bd), staying on OpenClaw 2026.12.4 and `node:24-bookworm-slim` with no SQLite schema migration from 2.0.0.73. The previous pin was v0.10.380 (41191b9e).
+- Brings in AlphaClaw v0.10.381 through v0.10.383:
+  - Adds the host-local read-only `alphaclaw transcript-delta` CLI command for incremental redacted OpenClaw transcript and trajectory archiving over `node:sqlite`, plus trace-state and echo-key guards in `relay-guard`, `/api/browse`, `git-sync`, and gateway env policy (v0.10.381).
+  - Preserves a verified `openclaw.json.pre-<version>` snapshot before bin-phase pinned `@openclaw/codex` package commands run and holds config-mutating startup steps if snapshot verification fails (v0.10.382).
+  - Hardens `ghome/` key and SQLite boundaries in `/api/browse` and `relay-guard`, switches webhook request history to metadata-only logging (scrubbing legacy bodies on boot), unconditionally scrubs systemd hints and `OPENCLAW_SERVICE_MANAGED_ENV_KEYS`, fails closed on blocked plugin hooks and degraded required plugins, and enforces `0600` permissions on `relaycast.db` and `usage.db` (v0.10.383).
+- Updates `package-lock.json` to match the pinned AlphaClaw v0.10.383 dependency tree (`openclaw@2026.12.4`, root `express@4.22.3`, no `overrides`).
+
+## [2.0.0.73] - 2026-12-08
+
+### Added
+- Bakes KiCad 9 CLI (`kicad-cli` from Debian `bookworm-backports` via `dbus-x11` + `kicad/bookworm-backports --no-install-recommends`, pinned by `KICAD_MAJOR=9` in `baked-tools.env`) so headless schematic ERC, BOM, PCB DRC, Gerber, 3D STEP, and GLB exports survive container redeploys without upgrading base packages, pulling `systemd`, or adding heavy footprint/3D/doc bundles (leaving `ngspice`, `klayout`, and `gdstk` absent).
+- Bakes official Blender `5.2.5 LTS` (`linux-x64` release tarball, SHA-256 verified in a parallel `blender` build stage and container-scoped at `/opt/blender` via `/usr/local/bin/blender`, with precompiled GPU-only Cycles kernel blobs pruned while keeping CPU Cycles and OpenImageDenoise intact; non-`amd64` builds skip cleanly) so headless Cycles CPU 3D renders survive redeploys.
+- Explicitly installs and build-verifies `libegl1` alongside the GL/X11/GLib shared libraries (`dbus-x11`, `libgl1`, `libglu1-mesa`, `libglib2.0-0`, `libx11-6`, `libxi6`, `libxxf86vm1`, `libxfixes3`, `libxrender1`, `libxkbcommon0`, `libsm6`, `libice6`, `libxext6`) so Blender and `/data`-hosted `atopile` environments keep resolving shared libraries across container rebuilds.
+- Adds contract and offline Docker E2E tests covering `kicad-cli` ERC/DRC/BOM/Gerber/STEP/GLB exports, Blender `5.2.5 LTS` Cycles CPU + OpenImageDenoise PNG rendering (from a `cad-python` STL), `BLENDER_SHA256_AMD64` checksum-gate failure, and shared-library `ldd` resolution (`+608.28 MB` compressed OCI delta on `amd64`, `1.932 GB -> 2.541 GB`).
+
+## [2.0.0.72] - 2026-12-08
+
+### Added
+- Bakes `tesseract-ocr` (5.3.0) and `tesseract-ocr-eng` (English traineddata) from Debian bookworm apt (`--no-install-recommends`, alongside the existing `poppler-utils` `pdftotext`/`pdfinfo`/`pdftoppm` utilities) so offline OCR for scanned and image-based PDFs survives container redeploys without pulling in a heavier Python PDF-OCR stack (+7.36 MB apt download / +23.5 MB unpacked disk delta on amd64). Build and offline E2E smoke tests verify `pdftoppm -v`, `tesseract --version`, `tesseract --list-langs` containing `eng`, shared library resolution, and offline English OCR on a rendered image.
+
+### Changed
+- AlphaClaw is pinned to v0.10.380 (41191b9e), staying on OpenClaw 2026.12.4 and `node:24-bookworm-slim` with no SQLite schema migration from 2.0.0.71. The previous pin was v0.10.378 (94cbfa57).
+- Brings in AlphaClaw v0.10.379 through v0.10.380:
+  - Updates deployed bootstrap prompt rules and the `alphaclaw-admin` cron skill reference to detach long-lived command-payload cron workers with `setsid` and a `flock -n` singleton guard and to forbid unlaunched follow-up promises in final replies (v0.10.379).
+  - Adds an optional box-local GBrain usage-ledger backend (`local`, `dual`, and `gbrain` deployment-only modes), a crash-safe bounded JSONL spool with rewind-safe SQLite cursors, a versioned canonical pricing contract, and sidecar path guards on `usage.sqlite*` and `usage-spool/` in `relay-guard` and `/api/browse` (v0.10.380).
+- Updates `package-lock.json` to match the pinned AlphaClaw v0.10.380 dependency tree (`openclaw@2026.12.4`, root `express@4.22.3`, no `overrides`).
+
+## [2.0.0.71] - 2026-12-07
+
+### Changed
+- AlphaClaw is pinned to v0.10.378 (94cbfa57), upgrading bundled OpenClaw from 2026.12.3 to 2026.12.4 on `node:24-bookworm-slim`. There is no SQLite schema migration from 2026.12.3 (`state: 41`, `agent: 43`, and the 79 bundled plugins are unchanged). The previous pin was v0.10.375 (0c330f76).
+- Brings in AlphaClaw v0.10.376 through v0.10.378:
+  - Updates the pinned OpenClaw runtime from 2026.12.3 to 2026.12.4 (keeping root `express@4.22.3`), adds 2026.12.4 schema fixtures and Doctor compatibility tests, and adds rollback notes (v0.10.376).
+  - Fixes silent Telegram queued-message notices on OpenClaw 2026.12.3+ and adds deterministic Telegram subagent-start acknowledgments (with `ALPHACLAW_SUBAGENT_ACK=off` opt-out and strict named-account bot token resolution) (v0.10.377).
+  - Adds the isolated `bobochang-kid` non-owner agent profile and CLI (`alphaclaw bobochang provision|status|canary`), fail-closed runtime/admin/channel/webhook/topic/browse isolation boundaries, the inert ask-dad note spool, and the release-SHA isolation canary (v0.10.378).
+- Updates `package-lock.json` to match the pinned AlphaClaw v0.10.378 dependency tree (`openclaw@2026.12.4`, root `express@4.22.3`, no `overrides`).
+- Upgrade notes: back up `/data` before upgrading; deployments overriding the bundled OpenClaw package should verify their carry package targets OpenClaw 2026.12.4 before deploying.
+
+## [2.0.0.70] - 2026-12-07
+
+### Changed
+- AlphaClaw is pinned to v0.10.375 (0c330f76), still on OpenClaw 2026.12.3 and `node:24-bookworm-slim`, with no OpenClaw upgrade or data migration from 2.0.0.69.
+- Brings in AlphaClaw v0.10.373 through v0.10.375:
+  - Setup and onboarding now preserve user-configured `plugins.allow` entries instead of overwriting them on gateway init (v0.10.373).
+  - The packaged Docker `systemctl` shim is now scoped to OpenClaw and AlphaClaw gateway units (rejecting unrelated services and unknown/remote flags, and refreshing existing AlphaClaw-owned shims in place on upgrade), watchdog startup captures the cgroup `oom_kill` baseline across all launch and adoption paths to stop false container OOM alerts, and watchdog overseer verdict parsing parses raw CLI JSON before secret redaction while preserving redaction on output (v0.10.375).
+- Updates `package-lock.json` to match the pinned AlphaClaw v0.10.375 dependency tree (OpenClaw 2026.12.3, Express 4.x). The previous pin was v0.10.372 (d77633f1).
+
+## [2.0.0.69] - 2026-12-06
+
+### Changed
+- Baked Tailscale (`tailscale` and `tailscaled`) is updated from `1.102.3` to `1.106.4` (both `amd64` and `arm64` SHA-256 checksums verified against `pkgs.tailscale.com/stable/` sidecars in `baked-tools.env`).
+- Container-scoped Tailscale device policy `/etc/tailscale/syspolicy.json` (`{"InstallUpdates": "never"}`, mode `0644`) is now baked into the image. Because `tailscaled` loads `/etc/tailscale/syspolicy.json` by default via `--syspolicy-file`, this prevents `c2n` and offline Tailscale auto-updates from overwriting `/usr/local/bin/tailscale*` or invoking `systemctl restart tailscaled.service` inside the container — even when persisted Tailscale state under `/data` previously enabled auto-updates or `tailscale set --auto-update=true` is run. Upgrading Tailscale remains an explicit image pin bump in `baked-tools.env`.
+- AlphaClaw stays pinned at v0.10.372 (d77633f1) on OpenClaw 2026.12.3 and `node:24-bookworm-slim`, with no data migration.
+
+## [2.0.0.68] - 2026-12-06
+
+### Added
+- Rust hardware and native FFI build dependencies are now baked into the image via Debian bookworm apt (`pkg-config`, `libudev-dev`, `libusb-1.0-0-dev`, `cmake`, `clang`, `libclang-dev`) so crates such as `serialport`, `bindgen`, and `ort` build without runtime `apt-get` installs.
+- ARM64 cross-compilation is now baked alongside Rust 1.100.1: the `rust-toolchain` stage adds `aarch64-unknown-linux-gnu` via `rustup target add`, and on non-arm64 hosts the final stage installs `gcc-aarch64-linux-gnu` and `libc6-dev-arm64-cross` and replaces `/usr/local/cargo/bin/rustc` (unlinking the rustup hardlink first) with a `0755` fallback wrapper that passes `-C linker=/usr/bin/aarch64-linux-gnu-gcc` only when `--target aarch64-unknown-linux-gnu` is requested without a caller `-C linker=` / `-C linker-flavor=`. Because OpenClaw's host-exec sanitizer strips `CARGO_HOME` and blocks `CARGO_TARGET_*_LINKER` env overrides, this makes both `cargo build --target aarch64-unknown-linux-gnu` and direct `rustc --target aarch64-unknown-linux-gnu` work out of the box in agent exec, Render Shell, and cron while letting project `.cargo/config.toml`, `/data/.cargo/config.toml` (even from `cwd=/app` with `--manifest-path`), and `RUSTFLAGS` override cleanly.
+- A container-scoped parametric CAD Python 3.11 virtual environment is now baked at `/usr/local/cad-venv` (never under `/data`, root-owned `go-w`) via `pip install --only-binary=:all: --require-hashes --no-deps -r cad-requirements.txt` (hash-locking `cadquery` 2.8.0, `trimesh` 5.2.2, `numpy` 2.4.6, and all 42 transitive wheels with SHA-256 hashes verified for both `x86_64` and `aarch64` Linux wheels, synced with `baked-tools.env` and verified with `pip check`), alongside headless OpenGL/X11 runtime libraries (`libgl1`, `libglu1-mesa`, `libxrender1`). It is invoked via `cad-python` (`/usr/local/bin/cad-python`, plus `/usr/bin/cad-python` for cron), which runs without `VIRTUAL_ENV` or `PYTHONPATH`, survives OpenClaw's sanitized exec environment, and defaults `MPLCONFIGDIR` to `${TMPDIR%/}/matplotlib` when unset and `TMPDIR` exists so `matplotlib` caches stay out of git-synced `/data/.openclaw`. The build smoke verifies non-empty STEP, STL, SVG, and DXF export plus watertight `trimesh` volume validation. Headless CAD export works without an X display; interactive/offscreen VTK rendering (`cadquery.vis.show`) requires `xvfb-run -a cad-python ...`, and CAD workloads need at least a 2 GB Render instance (~220–524 MiB RSS on import).
+- AlphaClaw stays pinned at v0.10.372 (d77633f1) on OpenClaw 2026.12.3 and `node:24-bookworm-slim`, with no data migration.
+- Cost: +2,728.5 MB (+2,602.1 MiB) uncompressed OCI layer tar stream on amd64 (`3,130.4 MB -> 5,858.9 MB`, or `3,073.7 MB -> 5,783.6 MB` unpacked layer content sum: +682.1 MB apt layer for hardware/FFI dev packages, ARM64 cross-compiler, and CAD GL/X11 libs; +170.1 MB `/usr/local/rustup` for `aarch64-unknown-linux-gnu`; +1,857.8 MB `/usr/local/cad-venv`) and +755.7 MB (+720.7 MiB) compressed registry pull size (`1,162.7 MB -> 1,918.4 MB`: +188.5 MB apt, +51.4 MB ARM64 target, +515.8 MB CAD venv; local containerd store `docker images`: `4.41 GB -> 7.93 GB`). Because `cad-venv` sits above `COPY package.json ./` and keys only on `/cad.env` + `cad-requirements.txt` (after its own `apt-get` layer), future AlphaClaw pin bumps reuse it from cache.
+
+## [2.0.0.67] - 2026-12-06
+
+### Changed
+- AlphaClaw is pinned to v0.10.372 (d77633f1), still on OpenClaw 2026.12.3, so there is no OpenClaw upgrade or data migration from 2.0.0.66. Interactive API writes (`PUT`/`PATCH /api/env`, `POST /api/browse/git-sync`, and manual `POST /api/watchdog/repair`) now cap box-lock waits at 5 seconds (returning `409 box_locked` instead of timing out), cap `/api/env` gateway lifecycle lock waits at 10 seconds (`409 operation_in_progress`), acquire the box lock before reading `.env` so `PATCH` preserves unrelated keys changed by the previous lock holder (`PUT` still replaces the editable set), and cancel pending lock waits when the HTTP client disconnects. The previous pin was v0.10.371 (35c9087d).
+
+## [2.0.0.66] - 2026-12-06
+
+### Added
+- The image now ships the minimal stable Rust toolchain (`rustc` and `cargo` 1.100.1, minimal profile with `rust-std` and without `rust-docs`), sourced from the digest-pinned multi-arch `rust:1.100.1-slim-bookworm` image (with group/world write bits stripped via `chmod -R go-w`) and pinned via `RUST_VERSION=1.100.1` in `baked-tools.env`. Toolchains live in container-scoped `RUSTUP_HOME=/usr/local/rustup` and `CARGO_HOME=/usr/local/cargo` (never under `/data`), with `/usr/local/cargo/bin` on default `PATH` (after `/app/node_modules/.bin` and `/usr/local/bin`, before `/usr/bin`) in image `ENV`, the `start.sh` boot supervisor, and login shells (`/etc/profile.d/rust.sh`), plus `/usr/bin/{rustc,cargo}` shims and `/etc/environment` entries for cron jobs. `ALPHACLAW_GATEWAY_ENV_PASSTHROUGH` defaults to `GH_CONFIG_DIR,RUSTUP_HOME,CARGO_HOME` so the OpenClaw gateway process receives the Rust homes; if an operator overrides `ALPHACLAW_GATEWAY_ENV_PASSTHROUGH`, `start.sh` preserves their list and merges only `RUSTUP_HOME` and `CARGO_HOME`. OpenClaw's host-exec sanitizer preserves `RUSTUP_HOME=/usr/local/rustup` so agent commands find the baked toolchain and strips `CARGO_HOME`, so agent `cargo` commands default their runtime cache to `/data/.cargo` (outside `/data/.openclaw/workspace`), while manual shell and cron runs keep `CARGO_HOME=/usr/local/cargo` ephemeral on the container filesystem. The build smoke checks `rustc --version`, `cargo --version`, and compiles, links, and executes a Rust binary.
+- `monolith` 2.10.1 now builds from the same pinned `rust-toolchain` stage (keeping its Cargo registry and build cache isolated from the runtime `/usr/local/cargo`). AlphaClaw stays pinned at v0.10.371 (35c9087d) on `node:24-bookworm-slim`.
+- Cost: +649.9 MB (+619.8 MiB) unpacked rootfs on amd64 (`2,594.8 MB -> 3,244.7 MB` layer sum: 628.6 MB `/usr/local/rustup`, 21.4 MB `/usr/local/cargo`, 4 KB `/etc/profile.d/rust.sh`) and +224.1 MB (+213.7 MiB) compressed registry pull size (`938.6 MB -> 1,162.7 MB`; local containerd store `docker images`: `3.53 GB -> 4.41 GB`). Because the Rust layers sit below the apt/global-npm layers and above `COPY package.json ./`, future AlphaClaw pin bumps reuse them from cache.
+
+## [2.0.0.65] - 2026-12-06
+
+### Changed
+- AlphaClaw is pinned to v0.10.371 (35c9087d), upgrading bundled OpenClaw from 2026.11.12 to 2026.12.3. The previous pin was v0.10.368 (053f271b).
+- Includes AlphaClaw v0.10.370 (HTTP server keep-alive and headers timeouts raised to 125 s and 130 s to prevent reverse-proxy 502 errors, plus Control UI static asset classification so signed-out asset requests return 401 instead of a login redirect) and v0.10.371 (OpenClaw 2026.12.3 pin update, schema 41 shared auth-store support, restored Linux gateway memory telemetry and foreground gateway process detection, and retirement of the temporary 2026.11.12 Doctor plugin-preparation shim now fixed natively in OpenClaw 2026.12.3).
+- Upgrade notes: first boot performs a one-way database migration (state schema 40 to 41, agent schema 42 to 43). Back up `/data` (and PostgreSQL stores if configured, per the [OpenClaw PostgreSQL backup and restore docs](https://docs.openclaw.ai/gateway/postgresql#capture-both-server-data-and-local-state)) before upgrading, and stop the deployment offline before restoring alongside the previous build to roll back. Hosts with under 8 GiB of RAM default to OpenClaw's `lean` resource profile on 2026.12.3; on instances with sufficient memory, set `gateway.resources.profile` to `"standard"` and restart to opt out (leaving `lean` enabled on small plans avoids out-of-memory restarts).
+
+## [2.0.0.64] - 2026-12-01
+
+### Changed
+- AlphaClaw is pinned to v0.10.368 (053f271b), still on OpenClaw 2026.11.12, so there is no OpenClaw upgrade or data migration. Agent Relay replies now route back to the session that sent the original message, outbound relay messages carry their origin kind, silent turns no longer post empty placeholder replies, and `relay-client.mjs reply` accepts `--key-file`. The previous pin was v0.10.367 (f7400337).
+
+## [2.0.0.63] - 2026-12-01
+
+### Changed
+- AlphaClaw is pinned to v0.10.367 (f7400337), still on OpenClaw 2026.11.12, so there is no OpenClaw upgrade or data migration. It brings in AlphaClaw v0.10.364 through v0.10.367: GitHub tokens are no longer sent to npm, the file browser refuses more secret files, shutdown closes databases cleanly, and a client that disconnects from a /v1 request now stops the model run behind it. The previous pin was v0.10.363 (c9fa6010).
+
+## [2.0.0.62] - 2026-12-01
+
+### Changed
+- AlphaClaw is pinned to v0.10.363 (c9fa6010), which runs OpenClaw 2026.11.12, a fix release with no data migration. The previous pin was v0.10.359 (923d2a85) on OpenClaw 2026.11.11; the pin also brings in AlphaClaw v0.10.360 through v0.10.362.
+
+## [2.0.0.61] - 2026-11-30
+
+### Changed
+- AlphaClaw is pinned to v0.10.359 (923d2a85), which runs OpenClaw 2026.11.11, a fix release with no data migration. The previous pin was v0.10.351 (2a44b01a) on OpenClaw 2026.11.10; the pin also brings in AlphaClaw v0.10.352 through v0.10.358.
+
+## [2.0.0.60] - 2026-11-29
+
+### Security
+- `debug-start.sh` printed the whole environment (`env | sort`) into `/data/debug.log` and the deploy log on every boot, which put every API key and token the service holds into a file on the persistent disk and into Render's log history. It now prints only the variable names (`compgen -e | sort`), which is all the debug path needs to show what is set. The script runs only when someone swaps `CMD` to the debug detour, so normal deploys are unchanged.
+
 ## [2.0.0.59] - 2026-11-22
 
 ### Added
